@@ -1,3 +1,4 @@
+import { englishGuide, initLanguage, t } from "./i18n";
 import "./style.css";
 import {
   fetchGallery,
@@ -119,13 +120,13 @@ function updateModelMismatchWarning(): void {
   const hasSteve = STEVE_MODEL_RE.test(text);
   if (hasAlex && hasSteve) {
     modelMismatchWarn.hidden = false;
-    modelMismatchWarn.textContent = "⚠ Prompt 同时包含 steve 与 alex";
+    modelMismatchWarn.textContent = t("⚠ Prompt includes both Steve and Alex", "⚠ Prompt 同时包含 steve 与 alex");
     return;
   }
   const detected: ModelGeometry | null = hasAlex ? "alex" : hasSteve ? "steve" : null;
   if (detected && detected !== getSelectedModelType()) {
     modelMismatchWarn.hidden = false;
-    modelMismatchWarn.textContent = `⚠ 与 Prompt 中 ${detected} model 不符`;
+    modelMismatchWarn.textContent = t(`⚠ Prompt specifies the ${detected} model`, `⚠ 与 Prompt 中 ${detected} model 不符`);
     return;
   }
   modelMismatchWarn.hidden = true;
@@ -189,8 +190,8 @@ function applyViewMode(mode: ViewMode): void {
   groupStage.setPaused(viewMode !== "grid");
 
   toggleGridBtn.hidden = !isMulti;
-  toggleGridBtn.textContent = viewMode === "grid" ? "单人精看" : "整组同屏";
-  toggleAtlasBtn.textContent = viewMode === "atlas" ? "返回 3D 预览" : "查看 64×64 展开图";
+  toggleGridBtn.textContent = viewMode === "grid" ? t("Single view", "单人精看") : t("Show all", "整组同屏");
+  toggleAtlasBtn.textContent = viewMode === "atlas" ? t("Back to 3D", "返回 3D 预览") : t("View 64×64 texture", "查看 64×64 展开图");
 }
 
 function renderActiveMeta(): void {
@@ -213,9 +214,9 @@ function renderActiveMeta(): void {
     const avg = activeBatch.avg_seconds_per_image;
     const total = activeBatch.total_elapsed_seconds;
     if (avg != null && total != null) {
-      parts.push(`${avg}s/张（${activeBatch.items.length}张共 ${total}s）`);
+      parts.push(t(`${avg}s/skin (${total}s for ${activeBatch.items.length} skins)`, `${avg}s/张（${activeBatch.items.length}张共 ${total}s）`));
     } else if (total != null) {
-      parts.push(`${activeBatch.items.length}张共 ${total}s`);
+      parts.push(t(`${total}s for ${activeBatch.items.length} skins`, `${activeBatch.items.length}张共 ${total}s`));
     }
   } else if (activeBatch.total_elapsed_seconds != null) {
     parts.push(`${activeBatch.total_elapsed_seconds}s`);
@@ -322,7 +323,7 @@ function renderGallery(): void {
   if (galleryBatches.length === 0) {
     const empty = document.createElement("p");
     empty.className = "gallery-empty";
-    empty.textContent = "暂无已生成的皮肤";
+    empty.textContent = t("No skins yet", "暂无已生成的皮肤");
     galleryGrid.appendChild(empty);
     return;
   }
@@ -368,9 +369,9 @@ function renderGallery(): void {
     const subParts: string[] = [batch.model_type];
     if (isStack) {
       if (batch.avg_seconds_per_image != null) {
-        subParts.push(`${batch.avg_seconds_per_image}s/张`);
+        subParts.push(t(`${batch.avg_seconds_per_image}s/skin`, `${batch.avg_seconds_per_image}s/张`));
       } else {
-        subParts.push(`${batch.items.length} 张`);
+        subParts.push(t(`${batch.items.length} skins`, `${batch.items.length} 张`));
       }
     } else if (first.seed !== null && first.seed !== undefined) {
       subParts.push(`#${first.seed}`);
@@ -395,27 +396,27 @@ async function refreshStatus(): Promise<void> {
     statusPill.classList.remove("is-ready", "is-warn", "is-error");
     if (ready) {
       statusPill.classList.add("is-ready");
-      statusText.textContent = `${hw.device_name} · ${hw.dtype.toUpperCase()} · 就绪`;
+      statusText.textContent = t(`${hw.device_name} · ${hw.dtype.toUpperCase()} · Ready`, `${hw.device_name} · ${hw.dtype.toUpperCase()} · 就绪`);
     } else if (!status.vendor.ready) {
       statusPill.classList.add("is-error");
-      statusText.textContent = "缺少 vendor 上游代码";
+      statusText.textContent = t("Upstream code missing", "缺少 vendor 上游代码");
     } else {
       statusPill.classList.add("is-warn");
-      statusText.textContent = "模型或 CLIP 尚未就绪（见 AI_SETUP_AND_TUNING.md）";
+      statusText.textContent = t("Model or CLIP unavailable (see AI_SETUP_AND_TUNING.md)", "模型或 CLIP 尚未就绪（见 AI_SETUP_AND_TUNING.md）");
     }
 
-    const vramText = hw.vram_gib > 0 ? `${hw.vram_gib} GiB` : "无独立显存";
+    const vramText = hw.vram_gib > 0 ? `${hw.vram_gib} GiB` : t("No dedicated VRAM", "无独立显存");
     const rows: Array<[string, string]> = [
-      ["计算设备", `${hw.device_name} (${vramText})`],
-      ["精度策略", `${hw.dtype} (bf16_hw=${hw.bf16_native})`],
-      ["CLIP 位置", hw.text_encoder_device],
+      [t("Device", "计算设备"), `${hw.device_name} (${vramText})`],
+      [t("Precision", "精度策略"), `${hw.dtype} (bf16_hw=${hw.bf16_native})`],
+      [t("CLIP device", "CLIP 位置"), hw.text_encoder_device],
       [
-        "模型状态",
+        t("Model status", "模型状态"),
         status.model_loaded
-          ? "已常驻内存"
+          ? t("Loaded", "已常驻内存")
           : ready
-            ? "待首次生成加载"
-            : `缺失: ${[...status.vendor.missing, ...status.model.missing].join(", ") || "CLIP cache"}`,
+            ? t("Loads on first generation", "待首次生成加载")
+            : t("Missing: ", "缺失: ") + ([...status.vendor.missing, ...status.model.missing].join(", ") || "CLIP cache"),
       ],
     ];
     hwInfo.replaceChildren();
@@ -430,15 +431,21 @@ async function refreshStatus(): Promise<void> {
   } catch (err) {
     statusPill.classList.remove("is-ready", "is-warn");
     statusPill.classList.add("is-error");
-    statusText.textContent = `无法连接后端服务: ${String(err)}`;
+    statusText.textContent = t("Cannot connect to server: ", "无法连接后端服务: ") + String(err);
   }
+}
+
+let guideZh = "";
+function updateGuide() {
+  promptGuideText.value = t(englishGuide, guideZh || "无法加载提示词模板，请检查后端服务。");
 }
 
 async function refreshPresets(): Promise<void> {
   try {
     const data = await fetchPresets();
     presets = data.presets;
-    promptGuideText.value = data.prompt_guide;
+    guideZh = data.prompt_guide;
+    updateGuide();
     for (const preset of presets) {
       const opt = document.createElement("option");
       opt.value = preset.id;
@@ -446,7 +453,7 @@ async function refreshPresets(): Promise<void> {
       presetSelect.appendChild(opt);
     }
   } catch {
-    promptGuideText.value = "后端尚未启动，启动后将自动加载最新提示词模板。";
+    updateGuide();
   }
 }
 
@@ -580,7 +587,7 @@ generateForm.addEventListener("submit", async (event) => {
 
   const prompt = promptInput.value.trim();
   if (!prompt) {
-    showError("请输入英文 Prompt。");
+    showError(t("Enter a prompt in English.", "请输入英文 Prompt。"));
     return;
   }
 
@@ -591,7 +598,7 @@ generateForm.addEventListener("submit", async (event) => {
   generateBtn.disabled = true;
   progressBox.hidden = false;
   progressBar.value = 0;
-  progressLabel.textContent = "正在提交任务…";
+  setProgress(() => t("Submitting…", "正在提交任务…"));
   progressElapsed.textContent = "0.0s";
 
   try {
@@ -605,22 +612,24 @@ generateForm.addEventListener("submit", async (event) => {
         num_images: Number.parseInt(batchSelect.value, 10),
       },
       {
-        onStatus(_phase, message) {
-          progressLabel.textContent = message;
+        onStatus(phase, message) {
+          const phases: Record<string, string> = {
+            loading: "Loading model…", encoding: "Encoding prompt…", sampling: "Sampling…",
+          };
+          setProgress(() => t(phases[phase] ?? "Preparing…", message));
         },
         onProgress(step, totalSteps, percent, elapsedSeconds) {
           progressBar.value = percent;
           progressBar.textContent = `${percent}%`;
-          progressLabel.textContent = `采样中 ${step} / ${totalSteps} 步 (${percent}%)`;
+          setProgress(() => t(`Sampling ${step} / ${totalSteps} (${percent}%)`, `采样中 ${step} / ${totalSteps} 步 (${percent}%)`));
           progressElapsed.textContent = `${elapsedSeconds.toFixed(1)}s`;
         },
         onDone(batch) {
           progressBar.value = 100;
           const count = batch.items.length;
-          progressLabel.textContent =
-            count > 1
-              ? `生成完成（${count} 张，均摊 ${batch.avg_seconds_per_image ?? 0}s/张）`
-              : "生成完成（1 张）";
+          setProgress(() => count > 1
+              ? t(`Generated ${count} skins (${batch.avg_seconds_per_image ?? 0}s/skin)`, `生成完成（${count} 张，均摊 ${batch.avg_seconds_per_image ?? 0}s/张）`)
+              : t("Generated 1 skin", "生成完成（1 张）"));
           progressElapsed.textContent = `${batch.total_elapsed_seconds ?? 0}s`;
           void refreshGallery(false).then(() => selectBatch(batch, count > 1));
           void refreshStatus();
@@ -712,13 +721,30 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 copyGuideBtn.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(promptGuideText.value);
-    copyFeedback.textContent = "已复制到剪贴板";
+    copyFeedback.textContent = t("Copied to clipboard", "已复制到剪贴板");
   } catch {
     promptGuideText.select();
-    copyFeedback.textContent = "请按 Ctrl+C 复制";
+    copyFeedback.textContent = t("Press Ctrl+C to copy", "请按 Ctrl+C 复制");
   }
 });
 
+let progressText: (() => string) | undefined;
+function setProgress(render: () => string) {
+  progressText = render;
+  progressLabel.textContent = render();
+}
+
+initLanguage(() => {
+  updateModelMismatchWarning();
+  applyViewMode(viewMode);
+  renderActiveMeta();
+  renderGallery();
+  groupStage.updateLanguage();
+  updateGuide();
+  copyFeedback.textContent = "";
+  if (progressText) progressLabel.textContent = progressText();
+  void refreshStatus();
+});
 updateBatchInfoVisibility();
 void refreshStatus();
 void refreshPresets();

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export interface HardwareInfo {
   device: string;
   dtype: string;
@@ -109,7 +110,7 @@ export async function streamGenerate(
 
   if (!res.ok || !res.body) {
     const text = await res.text().catch(() => "");
-    throw new Error(text || `生成请求失败（HTTP ${res.status}）`);
+    throw new Error(text || t(`Generation failed (HTTP ${res.status})`, `生成请求失败（HTTP ${res.status}）`));
   }
 
   const reader = res.body.getReader();

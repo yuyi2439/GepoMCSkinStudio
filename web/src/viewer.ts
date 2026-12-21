@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import {
   IdleAnimation,
   RunningAnimation,
@@ -97,6 +98,15 @@ export interface GroupStageOptions {
 }
 
 export class GroupStageController {
+  updateLanguage(): void {
+    for (const button of document.querySelectorAll(".grid-tile-actions button")) {
+      button.textContent = t("View", "单看");
+    }
+    for (const link of document.querySelectorAll(".grid-tile-actions a")) {
+      link.textContent = t("Download", "下载");
+    }
+  }
+
   private readonly container: HTMLElement;
   private viewers: SkinViewer[] = [];
   private observers: ResizeObserver[] = [];
@@ -137,14 +147,14 @@ export class GroupStageController {
       const focusBtn = document.createElement("button");
       focusBtn.type = "button";
       focusBtn.className = "btn btn-secondary btn-xs";
-      focusBtn.textContent = "单看";
+      focusBtn.textContent = t("View", "单看");
       focusBtn.addEventListener("click", () => onFocusVariant(index));
 
       const dlLink = document.createElement("a");
       dlLink.className = "btn btn-primary btn-xs";
       dlLink.href = item.url;
       dlLink.download = `${batch.batch_id}-${item.file}`;
-      dlLink.textContent = "下载";
+      dlLink.textContent = t("Download", "下载");
 
       actions.append(focusBtn, dlLink);
       bar.append(seedLabel, actions);
