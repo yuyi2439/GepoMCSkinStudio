@@ -1,0 +1,5 @@
+# GepoMCSkinStudio wrapper server dependencies.
+# Note: Install PyTorch CUDA and upstream inference dependencies first using
+# vendor/Gepo-MCSkin-Pixel-EDM/trainer/requirements.txt (see AI_SETUP_AND_TUNING.md).
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1

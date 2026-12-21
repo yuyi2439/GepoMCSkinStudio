@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>GepoMCSkinStudio</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <div class="brand-title-row">
+              <h1>GepoMCSkinStudio</h1>
+              <nav class="repo-links" aria-label="GitHub 仓库">
+                <a href="https://github.com/yuyi2439/GepoMCSkinStudio" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/lopleec/Gepo-MCSkin-Pixel-EDM" target="_blank" rel="noopener noreferrer">上游模型 Gepo-MCSkin-Pixel-EDM</a>
+              </nav>
+            </div>
+            <p class="subtitle">Native 64×64 RGBA Minecraft Skin Studio</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div id="status-pill" class="status-pill" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">正在检测服务状态…</span>
+          </div>
+          <button type="button" id="open-guide-btn" class="btn btn-secondary">
+            AI 提示词小抄
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel controls-panel" aria-labelledby="controls-heading">
+          <h2 id="controls-heading" class="panel-title">生成参数</h2>
+
+          <form id="generate-form" class="generate-form">
+            <div class="field">
+              <label for="preset-select">快速示例（来自上游评估集）</label>
+              <select id="preset-select">
+                <option value="">选择一个预设自动填入…</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="prompt-input">英文 Prompt</label>
+                <span class="hint">建议 ≤ 77 CLIP tokens</span>
+              </div>
+              <textarea
+                id="prompt-input"
+                name="prompt"
+                rows="4"
+                required
+                placeholder="Minecraft skin, alex model, female, witch, dark purple hair, green eyes, black dress, pointed hat, hair overlay, dress overlay"
+              ></textarea>
+              <p class="field-tip">
+                想要立体帽子/头发/外套第二层？在末尾加上
+                <code>head overlay, hair overlay, body overlay, arm overlay, leg overlay</code>。
+                快捷键 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 生成。
+              </p>
+            </div>
+
+            <div class="field radio-group" role="group" aria-labelledby="model-type-label">
+              <div class="label-row">
+                <span id="model-type-label" class="field-label">皮肤体型</span>
+                <span id="model-mismatch-warn" class="inline-warn" hidden role="status" aria-live="polite"></span>
+              </div>
+              <div class="segmented">
+                <label class="segment">
+                  <input type="radio" name="model_type" value="steve" checked />
+                  <span>Steve（4px 粗臂）</span>
+                </label>
+                <label class="segment">
+                  <input type="radio" name="model_type" value="alex" />
+                  <span>Alex（3px 细臂）</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="param-grid">
+              <div class="field">
+                <label for="steps-input">
+                  采样步数 <strong id="steps-value">40</strong>
+                </label>
+                <input id="steps-input" type="range" min="10" max="60" step="2" value="40" />
+              </div>
+
+              <div class="field">
+                <label for="cfg-input">
+                  引导强度 CFG <strong id="cfg-value">5.0</strong>
+                </label>
+                <input id="cfg-input" type="range" min="1.0" max="10.0" step="0.5" value="5.0" />
+              </div>
+            </div>
+
+            <div class="param-grid">
+              <div class="field">
+                <label for="seed-input">随机种子（Seed）</label>
+                <div class="seed-row">
+                  <input id="seed-input" type="number" min="0" max="2147483647" placeholder="留空随机" />
+                  <button type="button" id="random-seed-btn" class="btn btn-icon" title="随机种子" aria-label="生成随机种子">
+                    随机
+                  </button>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="batch-select">一次生成张数</label>
+                  <button
+                    type="button"
+                    id="batch-info-btn"
+                    class="info-btn"
+                    hidden
+                    interestfor="batch-info-tip"
+                    popovertarget="batch-info-tip"
+                    popovertargetaction="show"
+                    aria-label="关于多图并行生成"
+                  >
+                    i
+                  </button>
+                  <div id="batch-info-tip" class="info-popover" popover="hint" role="tooltip">
+                    一次生成多张时采用并行批处理，每张使用独立种子（seed+0, seed+1…），单张均摊耗时更低；显存占用会随张数增加。
+                  </div>
+                </div>
+                <select id="batch-select">
+                  <option value="1" selected>1 张</option>
+                  <option value="2">2 张</option>
+                  <option value="3">3 张</option>
+                  <option value="4">4 张</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" id="generate-btn" class="btn btn-primary btn-block">
+              生成皮肤
+            </button>
+
+            <div id="progress-box" class="progress-box" hidden>
+              <div class="progress-header">
+                <span id="progress-label">准备中…</span>
+                <span id="progress-elapsed">0.0s</span>
+              </div>
+              <progress id="progress-bar" max="100" value="0">0%</progress>
+            </div>
+
+            <div id="error-box" class="error-box" hidden role="alert"></div>
+          </form>
+
+          <details class="hw-details">
+            <summary>硬件与运行策略</summary>
+            <dl id="hw-info" class="hw-grid">
+              <dt>计算设备</dt><dd>检测中…</dd>
+              <dt>精度策略</dt><dd>检测中…</dd>
+              <dt>CLIP 位置</dt><dd>检测中…</dd>
+              <dt>模型状态</dt><dd>检测中…</dd>
+            </dl>
+            <p id="hw-notes" class="hw-notes"></p>
+          </details>
+        </section>
+
+        <section class="panel viewer-panel" aria-labelledby="viewer-heading">
+          <div class="viewer-header">
+            <h2 id="viewer-heading" class="panel-title">3D 实时预览</h2>
+            <div class="viewer-header-actions">
+              <button type="button" id="toggle-grid-btn" class="btn btn-secondary btn-sm" hidden>
+                整组同屏
+              </button>
+              <button type="button" id="toggle-atlas-btn" class="btn btn-secondary btn-sm">
+                查看 64×64 展开图
+              </button>
+              <a id="download-btn" class="btn btn-primary btn-sm is-disabled" aria-disabled="true" download>
+                下载 PNG
+              </a>
+            </div>
+          </div>
+
+          <div class="stage-container">
+            <div id="viewer-3d-wrap" class="viewer-3d-wrap bg-grid">
+              <canvas id="skin-canvas"></canvas>
+              <div id="viewer-empty" class="viewer-empty">
+                <p>生成或从下方画廊选择一张皮肤进行 3D 预览</p>
+                <p class="hint">左键拖拽旋转 · 滚轮缩放</p>
+              </div>
+            </div>
+
+            <div id="viewer-grid-wrap" class="viewer-grid-wrap bg-grid" hidden></div>
+
+            <div id="atlas-view" class="atlas-view bg-grid" hidden>
+              <img id="atlas-img" alt="Minecraft 64x64 皮肤展开图" />
+            </div>
+          </div>
+
+          <div id="batch-strip" class="batch-strip" hidden aria-label="本组皮肤列表"></div>
+
+          <div class="viewer-toolbar" role="toolbar" aria-label="3D 预览控制">
+            <div class="toolbar-group">
+              <label for="anim-select">动作</label>
+              <select id="anim-select">
+                <option value="idle" selected>待机</option>
+                <option value="walk">走路</option>
+                <option value="run">跑步</option>
+                <option value="none">静止</option>
+              </select>
+            </div>
+
+            <label class="toggle-chip">
+              <input type="checkbox" id="overlay-toggle" checked />
+              <span>第二层 Overlay</span>
+            </label>
+
+            <label class="toggle-chip">
+              <input type="checkbox" id="rotate-toggle" />
+              <span>自动旋转</span>
+            </label>
+
+            <div class="toolbar-group">
+              <label for="preview-model-select">预览骨架</label>
+              <select id="preview-model-select">
+                <option value="steve">Steve</option>
+                <option value="alex">Alex</option>
+              </select>
+            </div>
+
+            <div class="toolbar-group">
+              <label for="bg-select">背景</label>
+              <select id="bg-select">
+                <option value="grid" selected>棋盘格</option>
+                <option value="dark">深色</option>
+                <option value="light">浅色</option>
+              </select>
+            </div>
+
+            <button type="button" id="reset-camera-btn" class="btn btn-secondary btn-sm">
+              重置视角
+            </button>
+          </div>
+
+          <div id="active-meta" class="active-meta" hidden>
+            <p id="active-prompt" class="active-prompt"></p>
+            <p id="active-stats" class="active-stats"></p>
+          </div>
+        </section>
+      </main>
+
+      <section class="panel gallery-panel" aria-labelledby="gallery-heading">
+        <div class="gallery-header">
+          <h2 id="gallery-heading" class="panel-title">历史画廊</h2>
+          <button type="button" id="refresh-gallery-btn" class="btn btn-secondary btn-sm">
+            刷新
+          </button>
+        </div>
+        <div id="gallery-grid" class="gallery-grid">
+          <p class="gallery-empty">暂无已生成的皮肤</p>
+        </div>
+      </section>
+    </div>
+
+    <dialog id="prompt-guide-dialog" closedby="any" aria-labelledby="prompt-guide-title">
+      <div class="dialog-header">
+        <h1 id="prompt-guide-title">AI 提示词小抄</h1>
+        <form method="dialog">
+          <button type="submit" class="btn btn-secondary btn-sm" aria-label="关闭弹窗">关闭</button>
+        </form>
+      </div>
+      <p class="dialog-intro">
+        复制下面这段说明发给任意现代大模型，并在最后补上你的中文角色描述，即可得到贴合本模型训练格式的英文 Prompt。
+      </p>
+      <textarea id="prompt-guide-text" readonly rows="12" aria-label="AI 提示词模板内容"></textarea>
+      <div class="dialog-footer">
+        <span id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></span>
+        <button type="button" id="copy-guide-btn" class="btn btn-primary" autofocus>
+          一键复制模板
+        </button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
